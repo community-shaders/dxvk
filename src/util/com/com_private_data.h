@@ -6,6 +6,8 @@
 
 #include "com_include.h"
 
+#include "../thread.h"
+
 namespace dxvk {
   
   /**
@@ -107,6 +109,9 @@ namespace dxvk {
     
   private:
     
+    // D3D11 objects are free-threaded, so several threads can set or read one
+    // object's private data at once. The lock guards the entry list.
+    dxvk::mutex                      m_mutex;
     std::vector<ComPrivateDataEntry> m_entries;
     
     ComPrivateDataEntry* findEntry(REFGUID guid);

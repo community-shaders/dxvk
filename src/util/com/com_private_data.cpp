@@ -109,8 +109,12 @@ namespace dxvk {
           UINT      size,
     const void*     data) {
     if (!data) {
+      // The removed entry is destroyed after the lock is released.
+      ComPrivateDataEntry removed;
+      std::lock_guard lock(m_mutex);
       for (auto it = m_entries.begin(); it != m_entries.end(); ++it) {
         if (it->hasGuid(guid)) {
+          removed = std::move(*it);
           m_entries.erase(it);
           return S_OK;
         }
@@ -137,6 +141,7 @@ namespace dxvk {
     if (!size)
       return E_INVALIDARG;
     
+    std::lock_guard lock(m_mutex);
     auto entry = this->findEntry(guid);
     
     if (!entry) {
@@ -159,11 +164,14 @@ namespace dxvk {
   
   
   void ComPrivateData::insertEntry(ComPrivateDataEntry&& entry) {
+    // A replaced entry swaps into srcEntry, so its data is freed and its
+    // interface released after the lock is released.
     ComPrivateDataEntry  srcEntry = std::move(entry);
+    std::lock_guard lock(m_mutex);
     ComPrivateDataEntry* dstEntry = this->findEntry(srcEntry.guid());
     
     if (dstEntry)
-      *dstEntry = std::move(srcEntry);
+      std::swap(*dstEntry, srcEntry);
     else
       m_entries.push_back(std::move(srcEntry));
   }
