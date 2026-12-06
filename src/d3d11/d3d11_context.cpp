@@ -5,6 +5,7 @@
 #include "d3d11_context.h"
 #include "d3d11_context_def.h"
 #include "d3d11_context_imm.h"
+#include "d3d11_foreign.h"
 #include "d3d11_org_interop.h"
 
 #include "../util/util_env.h"
@@ -146,6 +147,7 @@ namespace dxvk {
 
   template<typename ContextType>
   void STDMETHODCALLTYPE D3D11CommonContext<ContextType>::DiscardResource(ID3D11Resource* pResource) {
+    pResource = ResolveForeign(pResource);
     D3D10DeviceLock lock = LockContext();
 
     if (!pResource)
@@ -192,6 +194,7 @@ namespace dxvk {
           ID3D11View*              pResourceView,
     const D3D11_RECT*              pRects,
           UINT                     NumRects) {
+    pResourceView = ResolveForeign(pResourceView);
     D3D10DeviceLock lock = LockContext();
 
     // We don't support discarding individual rectangles
@@ -286,6 +289,8 @@ namespace dxvk {
           UINT                              SrcSubresource,
     const D3D11_BOX*                        pSrcBox,
           UINT                              CopyFlags) {
+    pDstResource = ResolveForeign(pDstResource);
+    pSrcResource = ResolveForeign(pSrcResource);
     D3D10DeviceLock lock = LockContext();
 
     if (!pDstResource || !pSrcResource)
@@ -358,6 +363,8 @@ namespace dxvk {
   void STDMETHODCALLTYPE D3D11CommonContext<ContextType>::CopyResource(
           ID3D11Resource*                   pDstResource,
           ID3D11Resource*                   pSrcResource) {
+    pDstResource = ResolveForeign(pDstResource);
+    pSrcResource = ResolveForeign(pSrcResource);
     D3D10DeviceLock lock = LockContext();
 
     if (!pDstResource || !pSrcResource || (pDstResource == pSrcResource))
@@ -413,6 +420,8 @@ namespace dxvk {
           ID3D11Buffer*                     pDstBuffer,
           UINT                              DstAlignedByteOffset,
           ID3D11UnorderedAccessView*        pSrcView) {
+    pDstBuffer = ResolveForeign(pDstBuffer);
+    pSrcView = ResolveForeign(pSrcView);
     D3D10DeviceLock lock = LockContext();
 
     auto buf = static_cast<D3D11Buffer*>(pDstBuffer);
@@ -449,6 +458,7 @@ namespace dxvk {
   void STDMETHODCALLTYPE D3D11CommonContext<ContextType>::ClearRenderTargetView(
           ID3D11RenderTargetView*           pRenderTargetView,
     const FLOAT                             ColorRGBA[4]) {
+    pRenderTargetView = ResolveForeign(pRenderTargetView);
     D3D10DeviceLock lock = LockContext();
 
     auto rtv = static_cast<D3D11RenderTargetView*>(pRenderTargetView);
@@ -476,6 +486,7 @@ namespace dxvk {
   void STDMETHODCALLTYPE D3D11CommonContext<ContextType>::ClearUnorderedAccessViewUint(
           ID3D11UnorderedAccessView*        pUnorderedAccessView,
     const UINT                              Values[4]) {
+    pUnorderedAccessView = ResolveForeign(pUnorderedAccessView);
     D3D10DeviceLock lock = LockContext();
 
     if (!pUnorderedAccessView)
@@ -621,6 +632,7 @@ namespace dxvk {
   void STDMETHODCALLTYPE D3D11CommonContext<ContextType>::ClearUnorderedAccessViewFloat(
           ID3D11UnorderedAccessView*        pUnorderedAccessView,
     const FLOAT                             Values[4]) {
+    pUnorderedAccessView = ResolveForeign(pUnorderedAccessView);
     D3D10DeviceLock lock = LockContext();
 
     auto uav = static_cast<D3D11UnorderedAccessView*>(pUnorderedAccessView);
@@ -677,6 +689,7 @@ namespace dxvk {
           UINT                              ClearFlags,
           FLOAT                             Depth,
           UINT8                             Stencil) {
+    pDepthStencilView = ResolveForeign(pDepthStencilView);
     D3D10DeviceLock lock = LockContext();
 
     auto dsv = static_cast<D3D11DepthStencilView*>(pDepthStencilView);
@@ -725,6 +738,7 @@ namespace dxvk {
     const FLOAT                             Color[4],
     const D3D11_RECT*                       pRect,
           UINT                              NumRects) {
+    pView = ResolveForeign(pView);
     D3D10DeviceLock lock = LockContext();
 
     if (NumRects && !pRect)
@@ -811,6 +825,7 @@ namespace dxvk {
 
   template<typename ContextType>
   void STDMETHODCALLTYPE D3D11CommonContext<ContextType>::GenerateMips(ID3D11ShaderResourceView* pShaderResourceView) {
+    pShaderResourceView = ResolveForeign(pShaderResourceView);
     D3D10DeviceLock lock = LockContext();
 
     auto view = static_cast<D3D11ShaderResourceView*>(pShaderResourceView);
@@ -839,6 +854,8 @@ namespace dxvk {
           ID3D11Resource*                   pSrcResource,
           UINT                              SrcSubresource,
           DXGI_FORMAT                       Format) {
+    pDstResource = ResolveForeign(pDstResource);
+    pSrcResource = ResolveForeign(pSrcResource);
     D3D10DeviceLock lock = LockContext();
 
     bool isSameSubresource = pDstResource   == pSrcResource
@@ -955,6 +972,7 @@ namespace dxvk {
     const void*                             pSrcData,
           UINT                              SrcRowPitch,
           UINT                              SrcDepthPitch) {
+    pDstResource = ResolveForeign(pDstResource);
     if (IsDeferred && unlikely(pDstBox != nullptr) && unlikely(!m_parent->GetOptions()->exposeDriverCommandLists)) {
       // If called from a deferred context and native command list support is not
       // exposed, we need to apply the destination box to the source pointer. This
@@ -1169,6 +1187,7 @@ namespace dxvk {
   void STDMETHODCALLTYPE D3D11CommonContext<ContextType>::DrawIndexedInstancedIndirect(
           ID3D11Buffer*   pBufferForArgs,
           UINT            AlignedByteOffsetForArgs) {
+    pBufferForArgs = ResolveForeign(pBufferForArgs);
     D3D10DeviceLock lock = LockContext();
     SetDrawBuffers(pBufferForArgs, nullptr);
 
@@ -1204,6 +1223,7 @@ namespace dxvk {
   void STDMETHODCALLTYPE D3D11CommonContext<ContextType>::DrawInstancedIndirect(
           ID3D11Buffer*   pBufferForArgs,
           UINT            AlignedByteOffsetForArgs) {
+    pBufferForArgs = ResolveForeign(pBufferForArgs);
     D3D10DeviceLock lock = LockContext();
     SetDrawBuffers(pBufferForArgs, nullptr);
 
@@ -1263,6 +1283,7 @@ namespace dxvk {
   void STDMETHODCALLTYPE D3D11CommonContext<ContextType>::DispatchIndirect(
           ID3D11Buffer*   pBufferForArgs,
           UINT            AlignedByteOffsetForArgs) {
+    pBufferForArgs = ResolveForeign(pBufferForArgs);
     D3D10DeviceLock lock = LockContext();
     SetDrawBuffers(pBufferForArgs, nullptr);
 
@@ -1319,6 +1340,8 @@ namespace dxvk {
           ID3D11Buffer* const*              ppVertexBuffers,
     const UINT*                             pStrides,
     const UINT*                             pOffsets) {
+    D3D11ForeignArray<ID3D11Buffer, D3D11_IA_VERTEX_INPUT_RESOURCE_SLOT_COUNT> foreignVertexBuffers(ppVertexBuffers, NumBuffers);
+    ppVertexBuffers = foreignVertexBuffers.get();
     D3D10DeviceLock lock = LockContext();
 
     for (uint32_t i = 0; i < NumBuffers; i++) {
@@ -1349,6 +1372,7 @@ namespace dxvk {
           ID3D11Buffer*                     pIndexBuffer,
           DXGI_FORMAT                       Format,
           UINT                              Offset) {
+    pIndexBuffer = ResolveForeign(pIndexBuffer);
     D3D10DeviceLock lock = LockContext();
 
     auto newBuffer = static_cast<D3D11Buffer*>(pIndexBuffer);
@@ -2192,6 +2216,8 @@ namespace dxvk {
           UINT                              NumUAVs,
           ID3D11UnorderedAccessView* const* ppUnorderedAccessViews,
     const UINT*                             pUAVInitialCounts) {
+    D3D11ForeignArray<ID3D11UnorderedAccessView, D3D11_1_UAV_SLOT_COUNT> foreignUnorderedAccessViews(ppUnorderedAccessViews, NumUAVs);
+    ppUnorderedAccessViews = foreignUnorderedAccessViews.get();
     D3D10DeviceLock lock = LockContext();
 
     if (TestRtvUavHazards(0, nullptr, NumUAVs, ppUnorderedAccessViews))
@@ -2650,6 +2676,8 @@ namespace dxvk {
           UINT                              NumBuffers,
           ID3D11Buffer* const*              ppSOTargets,
     const UINT*                             pOffsets) {
+    D3D11ForeignArray<ID3D11Buffer, D3D11_SO_BUFFER_SLOT_COUNT> foreignSOTargets(ppSOTargets, NumBuffers);
+    ppSOTargets = foreignSOTargets.get();
     D3D10DeviceLock lock = LockContext();
 
     for (uint32_t i = 0; i < NumBuffers; i++) {
@@ -2747,6 +2775,7 @@ namespace dxvk {
   void STDMETHODCALLTYPE D3D11CommonContext<ContextType>::SetResourceMinLOD(
           ID3D11Resource*                   pResource,
           FLOAT                             MinLOD) {
+    pResource = ResolveForeign(pResource);
     bool s_errorShown = false;
 
     if (std::exchange(s_errorShown, true))
@@ -5248,6 +5277,8 @@ namespace dxvk {
           UINT                              StartSlot,
           UINT                              NumBuffers,
           ID3D11Buffer* const*              ppConstantBuffers) {
+    D3D11ForeignArray<ID3D11Buffer, D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT> foreignConstantBuffers(ppConstantBuffers, NumBuffers);
+    ppConstantBuffers = foreignConstantBuffers.get();
     auto& bindings = m_state.cbv[ShaderStage];
 
     for (uint32_t i = 0; i < NumBuffers; i++) {
@@ -5283,6 +5314,8 @@ namespace dxvk {
           ID3D11Buffer* const*              ppConstantBuffers,
     const UINT*                             pFirstConstant,
     const UINT*                             pNumConstants) {
+    D3D11ForeignArray<ID3D11Buffer, D3D11_COMMONSHADER_CONSTANT_BUFFER_API_SLOT_COUNT> foreignConstantBuffers(ppConstantBuffers, NumBuffers);
+    ppConstantBuffers = foreignConstantBuffers.get();
     auto& bindings = m_state.cbv[ShaderStage];
 
     for (uint32_t i = 0; i < NumBuffers; i++) {
@@ -5347,6 +5380,8 @@ namespace dxvk {
           UINT                              StartSlot,
           UINT                              NumResources,
           ID3D11ShaderResourceView* const*  ppResources) {
+    D3D11ForeignArray<ID3D11ShaderResourceView, D3D11_COMMONSHADER_INPUT_RESOURCE_SLOT_COUNT> foreignResources(ppResources, NumResources);
+    ppResources = foreignResources.get();
     auto& bindings = m_state.srv[ShaderStage];
 
     for (uint32_t i = 0; i < NumResources; i++) {
@@ -5410,6 +5445,11 @@ namespace dxvk {
           UINT                              NumUAVs,
           ID3D11UnorderedAccessView* const* ppUnorderedAccessViews,
     const UINT*                             pUAVInitialCounts) {
+    D3D11ForeignArray<ID3D11RenderTargetView, D3D11_SIMULTANEOUS_RENDER_TARGET_COUNT> foreignRenderTargetViews(ppRenderTargetViews, NumRTVs);
+    ppRenderTargetViews = foreignRenderTargetViews.get();
+    pDepthStencilView = ResolveForeign(pDepthStencilView);
+    D3D11ForeignArray<ID3D11UnorderedAccessView, D3D11_1_UAV_SLOT_COUNT> foreignUnorderedAccessViews(ppUnorderedAccessViews, NumUAVs);
+    ppUnorderedAccessViews = foreignUnorderedAccessViews.get();
     if (TestRtvUavHazards(NumRTVs, ppRenderTargetViews, NumUAVs, ppUnorderedAccessViews))
       return;
 
@@ -5837,6 +5877,7 @@ namespace dxvk {
           UINT                              SrcRowPitch,
           UINT                              SrcDepthPitch,
           UINT                              CopyFlags) {
+    pDstResource = ResolveForeign(pDstResource);
     auto context = static_cast<ContextType*>(this);
     D3D10DeviceLock lock = context->LockContext();
 

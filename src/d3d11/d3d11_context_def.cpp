@@ -1,5 +1,6 @@
 #include "d3d11_context_def.h"
 #include "d3d11_device.h"
+#include "d3d11_foreign.h"
 
 namespace dxvk {
   
@@ -212,6 +213,7 @@ namespace dxvk {
           D3D11_MAP                   MapType,
           UINT                        MapFlags,
           D3D11_MAPPED_SUBRESOURCE*   pMappedResource) {
+    pResource = ResolveForeign(pResource);
     D3D10DeviceLock lock = LockContext();
 
     if (unlikely(!pResource || !pMappedResource))

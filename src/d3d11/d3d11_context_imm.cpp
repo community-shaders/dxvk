@@ -2,6 +2,7 @@
 #include "d3d11_context_imm.h"
 #include "d3d11_device.h"
 #include "d3d11_fence.h"
+#include "d3d11_foreign.h"
 #include "d3d11_texture.h"
 
 #include "../util/util_win32_compat.h"
@@ -289,6 +290,7 @@ namespace dxvk {
           D3D11_MAP                   MapType,
           UINT                        MapFlags,
           D3D11_MAPPED_SUBRESOURCE*   pMappedResource) {
+    pResource = ResolveForeign(pResource);
     D3D10DeviceLock lock = LockContext();
 
     if (unlikely(!pResource))
@@ -311,6 +313,11 @@ namespace dxvk {
   void STDMETHODCALLTYPE D3D11ImmediateContext::Unmap(
           ID3D11Resource*             pResource,
           UINT                        Subresource) {
+    pResource = ResolveForeign(pResource);
+
+    if (unlikely(!pResource))
+      return;
+
     // Since it is very uncommon for images to be mapped compared
     // to buffers, we count the currently mapped images in order
     // to avoid a virtual method call in the common case.
