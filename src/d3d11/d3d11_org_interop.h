@@ -822,6 +822,38 @@ typedef HRESULT (__stdcall *PFN_dxvkSetResourcesSpillable)(ID3D11Device* pDevice
  */
 typedef HRESULT (__stdcall *PFN_dxvkSetDefragPressurePercent)(ID3D11Device* pDevice, uint32_t percent);
 
+/**
+ * A Vulkan device DXVK adopts for a D3D11 device of its own (dxvkCreateDeviceOnVkDevice).
+ * The client made the instance and the device and keeps them: DXVK never destroys them.
+ * DXVK submits to the one queue given, and calls lockQueue around every access to it, so
+ * the client and DXVK can share it. enabledFeatures is the pNext chain the device was made
+ * with (VkPhysicalDeviceFeatures2 and the structs after it); DXVK uses only what it enables.
+ */
+struct DxvkOrgImportDeviceInfo {
+  uint32_t version;
+  PFN_vkGetInstanceProcAddr getInstanceProcAddr;
+  VkInstance instance;
+  uint32_t instanceExtensionCount;
+  const char* const* instanceExtensions;
+  VkPhysicalDevice physicalDevice;
+  VkDevice device;
+  VkQueue queue;
+  uint32_t queueFamily;
+  uint32_t queueIndex;
+  uint32_t deviceExtensionCount;
+  const char* const* deviceExtensions;
+  const VkPhysicalDeviceFeatures2* enabledFeatures;
+  void (*lockQueue)(void* user, BOOL lock);
+  void* user;
+};
+
+/**
+ * Creates a D3D11 device (feature level 11_1) and its immediate context on a client's Vulkan
+ * device. The device has no DXGI adapter: it is for drawing, not for swap chains.
+ */
+typedef HRESULT (__stdcall *PFN_dxvkCreateDeviceOnVkDevice)(const DxvkOrgImportDeviceInfo* pInfo,
+  ID3D11Device** ppDevice, ID3D11DeviceContext** ppImmediateContext);
+
 #ifdef __cplusplus
 }
 

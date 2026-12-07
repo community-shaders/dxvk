@@ -3943,6 +3943,12 @@ namespace dxvk {
   HRESULT STDMETHODCALLTYPE D3D11DXGIDevice::GetParent(
           REFIID                  riid,
           void**                  ppParent) {
+    // A device made on a client's Vulkan device (dxvkCreateDeviceOnVkDevice) has no adapter.
+    if (m_dxgiAdapter == nullptr) {
+      InitReturnPtr(ppParent);
+      return E_NOINTERFACE;
+    }
+
     return m_dxgiAdapter->QueryInterface(riid, ppParent);
   }
   
@@ -4040,7 +4046,7 @@ namespace dxvk {
   
   HRESULT STDMETHODCALLTYPE D3D11DXGIDevice::GetAdapter(
           IDXGIAdapter**        pAdapter) {
-    if (pAdapter == nullptr)
+    if (pAdapter == nullptr || m_dxgiAdapter == nullptr)
       return DXGI_ERROR_INVALID_CALL;
     
     *pAdapter = m_dxgiAdapter.ref();

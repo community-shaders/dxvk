@@ -7,6 +7,7 @@
 #include "d3d11_device.h"
 #include "d3d11_enums.h"
 #include "d3d11_interop.h"
+#include "d3d11_org_interop.h"
 
 namespace dxvk {
   Logger Logger::s_instance("d3d11.log");
@@ -449,6 +450,92 @@ extern "C" {
       return S_OK;
     } catch (const DxvkError& e) {
       Logger::err("D3D11On12CreateDevice: Failed to create D3D11 device");
+      return E_FAIL;
+    }
+  }
+
+  DLLEXPORT HRESULT __stdcall dxvkCreateDeviceOnVkDevice(
+    const DxvkOrgImportDeviceInfo*  pInfo,
+          ID3D11Device**            ppDevice,
+          ID3D11DeviceContext**     ppImmediateContext) {
+    InitReturnPtr(ppDevice);
+    InitReturnPtr(ppImmediateContext);
+
+    if (!pInfo || pInfo->version != 1u || !pInfo->instance || !pInfo->physicalDevice
+     || !pInfo->device || !pInfo->queue || !pInfo->enabledFeatures || !ppDevice)
+      return E_INVALIDARG;
+
+    try {
+      std::vector<const char*> instanceExtensions(pInfo->instanceExtensions,
+        pInfo->instanceExtensions + pInfo->instanceExtensionCount);
+      std::vector<const char*> deviceExtensions(pInfo->deviceExtensions,
+        pInfo->deviceExtensions + pInfo->deviceExtensionCount);
+
+      DxvkInstanceImportInfo instanceInfo = { };
+      instanceInfo.loaderProc = pInfo->getInstanceProcAddr;
+      instanceInfo.instance = pInfo->instance;
+      instanceInfo.extensionCount = instanceExtensions.size();
+      instanceInfo.extensionNames = instanceExtensions.data();
+
+      Rc<DxvkInstance> dxvkInstance = new DxvkInstance(instanceInfo, 0);
+      Rc<DxvkAdapter> dxvkAdapter;
+
+      for (uint32_t i = 0; i < dxvkInstance->adapterCount(); i++) {
+        Rc<DxvkAdapter> adapter = dxvkInstance->enumAdapters(i);
+
+        if (adapter->handle() == pInfo->physicalDevice)
+          dxvkAdapter = std::move(adapter);
+      }
+
+      if (dxvkAdapter == nullptr) {
+        Logger::err("dxvkCreateDeviceOnVkDevice: the physical device is not one of the instance's");
+        return E_INVALIDARG;
+      }
+
+      DxvkDeviceImportInfo deviceInfo = { };
+      deviceInfo.device = pInfo->device;
+      deviceInfo.queue = pInfo->queue;
+      deviceInfo.queueFamily = pInfo->queueFamily;
+      deviceInfo.extensionCount = deviceExtensions.size();
+      deviceInfo.extensionNames = deviceExtensions.data();
+      deviceInfo.features = pInfo->enabledFeatures;
+
+      if (pInfo->lockQueue) {
+        deviceInfo.queueCallback = [
+          cLock = pInfo->lockQueue,
+          cUser = pInfo->user
+        ] (bool doLock) {
+          cLock(cUser, doLock ? TRUE : FALSE);
+        };
+      }
+
+      Rc<DxvkDevice> dxvkDevice = dxvkAdapter->importDevice(deviceInfo);
+
+      D3D_FEATURE_LEVEL featureLevel = D3D11Device::GetMaxFeatureLevel(*dxvkDevice);
+
+      if (featureLevel < D3D_FEATURE_LEVEL_11_0) {
+        Logger::err(str::format("dxvkCreateDeviceOnVkDevice: the device only reaches feature level ", featureLevel));
+        return E_FAIL;
+      }
+
+      featureLevel = std::min(featureLevel, D3D_FEATURE_LEVEL_11_1);
+
+      Com<D3D11DXGIDevice> device = new D3D11DXGIDevice(
+        nullptr, nullptr, nullptr,
+        dxvkInstance, dxvkAdapter, dxvkDevice,
+        featureLevel, 0u);
+
+      Com<ID3D11Device> d3d11Device;
+      device->QueryInterface(__uuidof(ID3D11Device), reinterpret_cast<void**>(&d3d11Device));
+
+      if (ppImmediateContext)
+        d3d11Device->GetImmediateContext(ppImmediateContext);
+
+      *ppDevice = d3d11Device.ref();
+      Logger::info(str::format("dxvkCreateDeviceOnVkDevice: D3D11 device at feature level ", featureLevel, " on the client's Vulkan device"));
+      return S_OK;
+    } catch (const DxvkError& e) {
+      Logger::err(str::format("dxvkCreateDeviceOnVkDevice: ", e.message()));
       return E_FAIL;
     }
   }

@@ -60,3 +60,4 @@ EXPORTS
     dxvkLockQueueSubmissions @180
     dxvkLockPresentSubmissions @181
     dxvkSetForeignObjectResolver @182
+    dxvkCreateDeviceOnVkDevice @183
