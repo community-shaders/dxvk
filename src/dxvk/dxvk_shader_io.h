@@ -133,7 +133,10 @@ namespace dxvk {
 
   private:
 
-    small_vector<DxvkShaderIoVar, 32> m_vars;
+    // Every shader keeps its inputs and outputs twice for its lifetime (the
+    // IR shader's metadata and the cached copy in DxvkShader). Sixteen
+    // variables cover most shaders' interfaces; longer ones spill to the heap.
+    small_vector<DxvkShaderIoVar, 16> m_vars;
 
     static bool isBuiltInInputGenerated(
             VkShaderStageFlagBits stage,

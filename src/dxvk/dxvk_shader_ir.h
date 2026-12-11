@@ -29,8 +29,10 @@ namespace dxvk {
     uint32_t flatShadingInputs = 0u;
     /// Rasterized geometry stream
     int32_t rasterizedStream = 0;
-    /// Streamout parameters
-    small_vector<dxbc_spv::ir::IoXfbInfo, 8u> xfbEntries = { };
+    /// Streamout parameters. Only stream-output geometry shaders have
+    /// any, and every shader cache look-up table entry holds one of
+    /// these, so the entries live on the heap rather than inline.
+    std::vector<dxbc_spv::ir::IoXfbInfo> xfbEntries = { };
 
     size_t hash() const;
 

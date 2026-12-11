@@ -1871,7 +1871,12 @@ namespace dxvk {
     constexpr static uint32_t MaxSets = DxvkPipelineLayoutKey::MaxSets;
     constexpr static uint32_t MaxStages = 6u;
 
-    using BindingList = small_vector<DxvkShaderDescriptor, 32>;
+    // Every shader pipeline library and every graphics and compute pipeline
+    // holds one of these for its lifetime, with 23 binding lists, most of
+    // them empty or short. A small embedded capacity keeps the object near
+    // what its bindings need; longer lists are allocated once, when the
+    // pipeline is created, and read through the same pointer either way.
+    using BindingList = small_vector<DxvkShaderDescriptor, 4>;
   public:
 
     DxvkPipelineBindings(
