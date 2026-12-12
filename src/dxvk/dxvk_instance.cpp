@@ -446,7 +446,7 @@ namespace dxvk {
       case VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT:   logLevel = LogLevel::Error; break;
     }
 
-    static const std::array<uint32_t, 6> ignoredIds = {
+    static const std::array<uint32_t, 7> ignoredIds = {
       // Ignore image format features for depth-compare instructions.
       // These errors are expected in D3D9 and some D3D11 apps.
       0x23259a0d,
@@ -461,6 +461,11 @@ namespace dxvk {
       // D3D behaviour here since this is really just an app bug
       // that we can't easily work around in most cases.
       0x9367b2c1,
+      // Line width 0 in a triangle pipeline (VUID-VkGraphicsPipelineCreateInfo-pDynamicStates-00749).
+      // FidelityFX's frame generation swap chain makes its UI composition pipelines that way, in AMD's
+      // signed DLL, and DXVK leaves wideLines off without rectangular lines. Its own line widths are 1,
+      // or wider only with the feature.
+      0x01b1ca73,
     };
 
     for (auto id : ignoredIds) {
