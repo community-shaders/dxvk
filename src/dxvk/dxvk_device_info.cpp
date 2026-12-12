@@ -1257,6 +1257,9 @@ namespace dxvk {
       ENABLE_FEATURE(vk13, robustImageAccess, false),
       ENABLE_FEATURE(vk13, pipelineCreationCacheControl, false),
       ENABLE_FEATURE(vk13, shaderDemoteToHelperInvocation, true),
+      /* Not used by DXVK. The XeSS kernels on this device declare the DotProduct capabilities, and Streamline makes a private data slot. */
+      ENABLE_FEATURE(vk13, shaderIntegerDotProduct, false),
+      ENABLE_FEATURE(vk13, privateData, false),
       ENABLE_FEATURE(vk13, shaderZeroInitializeWorkgroupMemory, true),
       ENABLE_FEATURE(vk13, subgroupSizeControl, true),
       ENABLE_FEATURE(vk13, synchronization2, true),
