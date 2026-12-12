@@ -199,6 +199,14 @@ namespace dxvk {
     else if (debugEnv == "capture" || m_options.enableDebugUtils || capture)
       m_debugFlags.set(DxvkDebugFlag::Capture);
 
+    // An imported instance enables only what its creator enabled. Without
+    // VK_EXT_debug_utils its label and naming entry points are not loaded,
+    // so every debug mode stays off rather than calling them.
+    if (args.instance && !m_debugFlags.isClear() && !m_extensionInfo.extDebugUtils.specVersion) {
+      Logger::warn("Debug Utils requested, but the imported instance does not enable VK_EXT_debug_utils: debugging is off");
+      m_debugFlags = 0u;
+    }
+
     if (m_debugFlags.isClear()) {
       // Disable any usage of the extension altogether
       m_extensionInfo.extDebugUtils.specVersion = 0u;
