@@ -871,7 +871,11 @@ namespace dxvk {
       RemapDepthFormat(DXGI_FORMAT_D24_UNORM_S8_UINT,     VK_FORMAT_D32_SFLOAT_S8_UINT);
     }
 
-    if (!CheckImageFormatSupport(device, VK_FORMAT_A8_UNORM_KHR,
+    // VK_FORMAT_A8_UNORM_KHR comes from maintenance5, and some drivers report
+    // its features without it. BasicRHI follows the same rule, so an image
+    // made by either side is stored in the same format.
+    if (!device->features().khrMaintenance5.maintenance5
+     || !CheckImageFormatSupport(device, VK_FORMAT_A8_UNORM_KHR,
           VK_FORMAT_FEATURE_2_SAMPLED_IMAGE_BIT |
           VK_FORMAT_FEATURE_2_STORAGE_IMAGE_BIT |
           VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT)) {
